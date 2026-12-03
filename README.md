@@ -1,3 +1,13 @@
-## R20 First Boss
+# HTTP/HTTPS Request & Redirect Inspector
 
-Comand for start is: node index.js https://example.com or npm run start -- https://example.com
+CLI-утиліта на Node.js для перевірки DNS-записів, проходження редиректів (301, 302, 303, 307, 308) із захистом від циклів і лімітом переходів, виведення базових HTTP-заголовків та заміру таймінгів кожного запиту з вимкненим пулом з'єднань (`agent: false`).
+
+## Встановлення
+
+### Вимоги
+* **Node.js** версії 18 або новіше (використовуються вбудовані модулі `node:dns/promises`, `node:http`, `node:https`, `node:perf_hooks`).
+
+### Кроки запуску
+1. Перейди до директорії проєкту:
+   ```bash
+   cd path/to/r2o
