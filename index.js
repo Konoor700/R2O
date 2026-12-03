@@ -1,15 +1,44 @@
-const readline = require("node:readline/promises");
 const dns = require("node:dns/promises");
-const { stdin: input, stdout: output } = require("node:process");
 const https = require("node:https");
+const http = require("node:http");
 const { performance } = require("node:perf_hooks");
+
+const ERROR_MESSAGES = {
+  ENOTFOUND: "Домен не знайдено (помилка DNS)",
+  ECONNREFUSED: "З'єднання відхилено сервером",
+  ETIMEDOUT: "Перевищено час очікування з'єднання",
+  ECONNRESET: "З'єднання розірвано з боку сервера",
+  EHOSTUNREACH: "Хост недосяжний",
+  DEPTH_ZERO_SELF_SIGNED_CERT: "Самопідписаний TLS-сертифікат",
+  UNABLE_TO_VERIFY_LEAF_SIGNATURE: "Не вдалося перевірити TLS-сертифікат",
+};
+
+function formatError(err) {
+  const code = err?.code;
+  if (code && ERROR_MESSAGES[code]) {
+    return `[${code}] ${ERROR_MESSAGES[code]}`;
+  }
+  return err?.message || String(err);
+}
 
 function fetchPage(link) {
   return new Promise((resolve, reject) => {
+    const parsedLink = new URL(link);
+    const client = parsedLink.protocol === "http:" ? http : https;
     let start = performance.now();
     let totalTime = null;
     let ttfbTime = null;
-    const req = https.request(link, (res) => {
+
+    const options = {
+      protocol: parsedLink.protocol,
+      hostname: parsedLink.hostname,
+      port: parsedLink.port || (parsedLink.protocol === "http:" ? 80 : 443),
+      path: `${parsedLink.pathname}${parsedLink.search}`,
+      method: "GET",
+      agent: false,
+    };
+
+    const req = client.request(options, (res) => {
       res.once("data", () => {
         ttfbTime = performance.now() - start;
       });
@@ -33,6 +62,7 @@ function fetchPage(link) {
           `cache-control ${res.headers["cache-control"]}\n`,
           `server ${res.headers["server"]}\n`,
           `set-cookie ${cookiesList.length}\n`,
+          `content-length ${res.headers["content-length"]}\n`,
           `---------------\n`,
           "Timings\n",
           `  DNS lookup      ${roundMs(dnsTime)} ms\n` +
@@ -44,6 +74,7 @@ function fetchPage(link) {
         resolve({
           statusCode: res.statusCode,
           cookiesCount: cookiesList.length,
+          headers: res.headers,
           timings: {
             dns: roundMs(dnsTime),
             tcp: roundMs(tcpTime),
@@ -84,51 +115,66 @@ function fetchPage(link) {
   });
 }
 
-async function inspectRedirects(startUrl, maxRedirects = 2) {
-  let currentUrl = startUrl;
+async function inspectRedirects(startUrl, maxRedirects = 10) {
+  let currentUrl = new URL(startUrl).toString();
+  const visited = new Set([currentUrl]);
   const steps = [];
 
   for (let i = 0; i <= maxRedirects; i++) {
-    const res = await fetch(currentUrl, { redirect: "manual" });
-    const location = res.headers.get("location");
+    const res = await fetchPage(currentUrl);
+    const location = res.headers?.location || null;
 
     steps.push({
       step: i + 1,
       url: currentUrl,
-      status: res.status,
+      status: res.statusCode,
       location,
     });
 
     const isRedirect =
-      [301, 302, 303, 307, 308].includes(res.status) && Boolean(location);
+      [301, 302, 303, 307, 308].includes(res.statusCode) && Boolean(location);
 
     if (!isRedirect) {
       break;
     }
 
-    currentUrl = new URL(location, currentUrl).toString();
+    if (i === maxRedirects) {
+      throw new Error(`Перевищено ліміт редиректів (${maxRedirects})`);
+    }
+
+    const nextUrl = new URL(location, currentUrl).toString();
+    if (visited.has(nextUrl)) {
+      throw new Error(`Виявлено цикл редиректів на URL: ${nextUrl}`);
+    }
+
+    visited.add(nextUrl);
+    currentUrl = nextUrl;
   }
 
   return steps;
 }
 
 async function main() {
-  const rl = readline.createInterface({ input, output });
+  const site = process.argv[2]?.trim();
+
+  if (!site) {
+    console.error(
+      "Pass the address like an argument node index.js https://example.com ",
+      process.exit(1),
+    );
+  }
 
   try {
-    const site = (await rl.question("Whats your site?")).trim();
-
     const { hostname } = new URL(site);
-    const { address, family } = await dns.lookup(hostname, { family: 4 });
+    const records = await dns.lookup(hostname, { all: true });
     console.log(`DNS: ${hostname}`);
-    console.log("IPv%s", family, address);
+    for (const { address, family } of records) {
+      console.log(`IPv${family} ${address}`);
+    }
     const history = await inspectRedirects(site);
     console.log(history);
-
-    await fetchPage(history[0].location);
-    rl.close();
   } catch (err) {
-    console.log(`Помилка: ${err}`);
+    formatError(err);
   }
 }
 
