@@ -1,4 +1,4 @@
-import { ERROR_MESSAGES } from "./setup.js"; // add a comment for a conflict
+import { ERROR_MESSAGES } from "./setup.js";
 
 export function formatError(err) {
   const code = err?.code || err?.cause?.code;
