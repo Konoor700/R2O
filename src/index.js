@@ -3,16 +3,7 @@ import https from "node:https";
 import http from "node:http";
 import { performance } from "node:perf_hooks";
 import { DEFAULT_TIMEOUT_MS } from "./setup.js";
-import { ERROR_MESSAGES } from "./setup.js";
 import { formatError } from "./formatError.js";
-
-// function formatError(err) {
-//   const code = err?.code || err?.cause?.code;
-//   if (code && ERROR_MESSAGES[code]) {
-//     return `[${code}] ${ERROR_MESSAGES[code]}`;
-//   }
-//   return err?.message || String(err);
-// }
 
 function parseArgs(argv) {
   const args = argv.slice(2);
