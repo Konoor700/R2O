@@ -15,7 +15,7 @@ CLI-утиліта на Node.js для перевірки DNS-записів, п
 2. Переконайся, що у `package.json` налаштовано скрипт запуску (за потреби)
 {
   "scripts": {
-    "start": "node index.js"
+    "start": "node src/index.js"
   }
 }
 
