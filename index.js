@@ -1,7 +1,7 @@
-const dns = require("node:dns/promises");
-const https = require("node:https");
-const http = require("node:http");
-const { performance } = require("node:perf_hooks");
+import dns from "dns/promises";
+import https from "node:https";
+import http from "node:http";
+import { performance } from "node:perf_hooks";
 
 const DEFAULT_TIMEOUT_MS = 10000;
 
@@ -41,9 +41,7 @@ function parseArgs(argv) {
   }
 
   if (!site) {
-    console.error(
-      "Використання: node index.js <url> [--timeout <ms>]",
-    );
+    console.error("Використання: node index.js <url> [--timeout <ms>]");
     process.exit(1);
   }
 
