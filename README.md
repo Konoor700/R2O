@@ -87,3 +87,21 @@ Response [https://example.com/](https://example.com/)
 9.git merge
 
 Посилання на коміт з вирішенням : https://github.com/Konoor700/R2O/commit/9ca3e0219b3a2b0d1cec804e3b31b57a42041afd
+
+## Git log after rebase
+
+PS D:\R2O\R2O> git log --oneline
+76eb0f1 (HEAD -> structure) refactor:Take out a fetchPages function from main file
+48f14ae (main) refactor:Take out a parseArgs function from main file
+884aed0 (origin/main, origin/HEAD) docs:update the README.md, add info about conflict
+9ca3e02 test(refactor):resolve merge conflict
+9b2d643 test(refactor):make the merge conflict from the main file
+9ebb3d5 (merge/conf/test) test(refactor):make the merge conflict from the another branch
+01d8806 test(refactor):make the merge conflict
+72fbabe Merge pull request #3 from Konoor700/structure
+e676f04 (origin/structure) feat(structure):take out from the index.js a setup file
+9fff161 Merge pull request #2 from Konoor700/structure
+245e552 feat(structure):change the structure of the repo
+bab9424 Merge pull request #1 from Konoor700/change/to/module
+fb6a17f (origin/change/to/module) fix(module):change the type of app to module
+44d2675 The fourth  attempt first boss
